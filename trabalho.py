@@ -7,6 +7,10 @@ def generate_sizes_input(number, floor, ceiling):
         return [floor]
     step = (ceiling - floor) / (number - 1)
     return [round(floor + i * step) for i in range(number)]
+
+def _generate_sizes_input(start, increment, number):
+    return [start + i * increment for i in range(number)]
+
 def generate_random_wage(floor, ceiling):
     return round(random.uniform(floor, ceiling), 2)
 
@@ -121,10 +125,69 @@ def benchmark(algorithm_1, algorithm_2, sizes_input):
         media_time_2 = time_total_2 / len(random_inputs)
         medias_time_1.append(media_time_1)
         medias_time_2.append(media_time_2)
-    plot_graphics("", sizes_input, medias_time_1, medias_time_2)
+    _plot_graphics(sizes_input, medias_time_1, medias_time_2)
+
+def median_optimised_indices_tuple(input_pair, startA=0, endA=None, startB=0, endB=None):
+    A, B = input_pair  # desempacota a tupla
+
+    if endA is None:
+        endA = len(A) - 1
+    if endB is None:
+        endB = len(B) - 1
+
+    n = endA - startA + 1  # tamanho atual do subvetor
+
+    # Casos base
+    if n == 1:
+        return (A[startA] + B[startB]) / 2
+    if n == 2:
+        return (max(A[startA], B[startB]) + min(A[endA], B[endB])) / 2
+
+    # Função auxiliar para mediana de subvetor
+    def _median_subarray(arr, lo, hi):
+        size = hi - lo + 1
+        mid = lo + size // 2
+        if size % 2 == 0:
+            return (arr[mid - 1] + arr[mid]) / 2
+        else:
+            return arr[mid]
+
+    mA = _median_subarray(A, startA, endA)
+    mB = _median_subarray(B, startB, endB)
+
+    if mA == mB:
+        return mA
+
+    midA = startA + (n // 2)
+    midB = startB + (n // 2)
+
+    if mA < mB:
+        if n % 2 == 0:
+            return median_optimised_indices_tuple(input_pair, midA - 1, endA, startB, midB)
+        else:
+            return median_optimised_indices_tuple(input_pair, midA, endA, startB, midB)
+    else:
+        if n % 2 == 0:
+            return median_optimised_indices_tuple(input_pair, startA, midA, midB - 1, endB)
+        else:
+            return median_optimised_indices_tuple(input_pair, startA, midA, midB, endB)
+
+def _plot_graphics(x, y1, y2):
+    plt.figure(figsize=(9,6))
+    plt.plot(x, y1, 'o-', label='Juntar e ordenar (O(n log n))')
+    plt.plot(x, y2, 'o-', label='Divisão e conquista (O(log n))')
+    plt.xlabel("Tamanho de entrada")
+    plt.ylabel("Tempo médio (s)")
+    plt.title("Benchmark de mediana combinada")
+    plt.legend()
+    plt.grid(True)
+    plt.tight_layout()
+    plt.savefig("graph.png")
+
     
-sizes_input = generate_sizes_input(100, 10**2, 10**6)
-benchmark(median, median_optimised, sizes_input)
+sizes_input = _generate_sizes_input(10, 50, 100)
+#sizes_input = generate_sizes_input(100, 10, 1990)
+benchmark(median, median_optimised_indices_tuple, sizes_input)
         
     
             
